@@ -324,6 +324,13 @@ details.more[open]>summary{margin-bottom:10px}
 .logrow .item{padding:8px 0}
 .morein .grid{display:flex;flex-direction:column;gap:10px}
 }
+
+.item.partial{flex-direction:column;align-items:stretch;gap:6px}
+.subs{display:flex;flex-direction:column;gap:6px;width:100%}
+.sub{display:flex;align-items:center;gap:8px;min-width:0}
+.sub>.mute{width:96px;flex:none;font-size:12.5px}
+.sub select{flex:1;min-width:0}
+.sub .x{padding:6px 11px;font-size:16px;line-height:1}
 </style>
 </head>
 <body>
@@ -360,13 +367,13 @@ read:['Reading','growth',10,'read|book'],
 exercise:['Exercise','health',15,'exercis|gym|run|ran|workout|yoga|cycling|sport|swim'],
 meditate:['Meditation','health',10,'meditat|breathing|pray'],
 walk:['Walking','health',8,'walk'],
-food:['Healthy eating','health',8,'cook|healthy|breakfast|lunch|dinner'],
+food:['Healthy eating','health',8,'healthy|breakfast|lunch|dinner|eat|meal|snack|fruit|salad'],
 family:['Time with family','relationships',15,'family|daughter|son|wife|husband|kid|child|mom|mum|dad|parent|amma|appa'],
 friends:['Time with friends','relationships',8,'friend'],
 talk:['Meaningful conversation','relationships',10,'conversation|talked|spoke|call with|helped'],
 office:['Office work','work',3,'office|work|meeting|colleague|requirement|email'],
-house:['Household work','responsibility',5,'clean|laundry|household|chore|dishes'],
-errand:['Errands and admin','responsibility',3,'shop|bill|bank|admin|commut|travel|grocer'],
+house:['Household work','responsibility',5,'clean|laundry|wash|clothes|iron|sweep|mop|vacuum|dust|tidy|household|chore|dish|utensil|garbage|trash|cooking|kitchen|water plants|garden'],
+errand:['Errands and admin','responsibility',3,'shop|bill|bank|admin|commut|travel|grocer|drive|driving|bus|train|cab|trip|appointment|repair|pay |paperwork|errand'],
 rest:['Chosen rest or fun','leisure',2,'movie|tv|game|relax|rest|music|netflix|youtube|fun|outing'],
 other:['Other','responsibility',0,'']};
 const BASE=ACTS, BASECATS=CATS;
@@ -441,7 +448,7 @@ function parseOne(t){
   if(R)l=l.replace(R.text,' ');
   l.replace(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/g,(_,n,u)=>{min+=u[0]==='h'?n*60:+n});
   if(!min&&/half an hour/.test(l))min=30; if(!min&&/\ban hour\b/.test(l))min=60; if(!min)min=30;
-  let act='other';for(const k in ACTS){if(ACTS[k][3]&&new RegExp('\\b('+ACTS[k][3]+')').test(l)){act=k;break}}
+  let act='other';if(ACTS.errand&&/\b(commut|bus to|train to|cab to|drive to|travel)/.test(l))act='errand';else for(const k in ACTS){if(ACTS[k][3]&&new RegExp('\\b('+ACTS[k][3]+')').test(l)){act=k;break}}
   const who=PEOPLE.find(p=>new RegExp('\\b('+p[1]+')').test(l));
   const money=(l.match(/(?:₹|rs\.?\s*|inr\s*)([\d,]+)/)||[])[1];
   let start=null;const tm=l.match(/\bat (\d{1,2})(?::(\d\d))?\s*(am|pm)?/);
@@ -607,10 +614,18 @@ function hourGrid(){
       here=es.filter(e=>dayMin(e.start)>=from&&dayMin(e.start)<to),over=es.find(e=>dayMin(e.start)<from&&dayMin(e.start)+e.min>from);
     const one=here.length===1&&here[0].min===n&&dayMin(here[0].start)===from?here[0]:null;
     const cov=!one&&es.find(e=>{const s0=dayMin(e.start);return s0<=from&&s0+e.min>=to}),pick=one||(cov&&here.every(e=>e===cov)&&(!over||over===cov)?cov:null);
-    const cell=pick||(!here.length&&!over)?`<select id="s-${from}" data-c="slot" data-id="${from}" style="flex:1;min-width:0" aria-label="Activity ${slotLbl(from)} to ${slotLbl(to)}"><option value="">Add activity</option>${actOpts(pick?pick.act:'')}</select>`
-      :`<span class="grow">${here.length?here.map(e=>`${esc(e.text)} <span class="mute">${hrs(e.min)}</span>`).join(', '):esc(over.text)+' <span class="mute">continues</span>'}</span>`;
+    const hit=es.filter(e=>dayMin(e.start)<to&&dayMin(e.start)+e.min>from).sort((x,y)=>dayMin(x.start)-dayMin(y.start));
+    let cell,partial=false;
+    if(pick||!hit.length){cell=`<select id="s-${from}" data-c="slot" data-id="${from}" style="flex:1;min-width:0" aria-label="Activity ${slotLbl(from)} to ${slotLbl(to)}"><option value="">Add activity</option>${actOpts(pick?pick.act:'')}</select>`}
+    else{partial=true;let at=from;const parts=[];
+      hit.forEach(e=>{const a0=Math.max(from,dayMin(e.start)),z0=Math.min(to,dayMin(e.start)+e.min);if(a0>at)parts.push({free:1,a:at,z:a0});parts.push({e,a:a0,z:z0,cut:dayMin(e.start)<from});at=Math.max(at,z0)});
+      if(at<to)parts.push({free:1,a:at,z:to});
+      cell='<div class="subs">'+parts.map(p=>{const lbl=`<span class="mute">${slotLbl(p.a).replace(/ (am|pm)$/,'')} – ${slotLbl(p.z)}</span>`;
+        if(p.free)return `<div class="sub">${lbl}<select data-c="slotfree" data-id="${p.a}-${p.z}" aria-label="Activity ${slotLbl(p.a)} to ${slotLbl(p.z)}"><option value="">Add activity</option>${actOpts('')}</select></div>`;
+        if(p.cut)return `<div class="sub">${lbl}<span class="grow">${esc(p.e.text)} <span class="mute">continues</span></span></div>`;
+        return `<div class="sub">${lbl}<select id="a-${p.e.id}" data-c="act" data-id="${p.e.id}" aria-label="Activity ${slotLbl(p.a)} to ${slotLbl(p.z)}">${actOpts(p.e.act)}</select><button class="x" data-a="del" data-id="${p.e.id}" aria-label="Remove ${esc(p.e.text)}">×</button></div>`}).join('')+'</div>'}
     const used=pick||here[0]||over;
-    return `<div class="item" style="justify-content:flex-start"><div style="width:${n===60?112:132}px;flex:none" class="mute"><span class="dot" style="background:${used?'var(--c-'+catOf(used)+')':'var(--line)'}"></span>${n===60?clock(from/60)+' – '+clock(to/60):slotLbl(from).replace(/ (am|pm)$/,'')+' – '+slotLbl(to)}</div>${cell}</div>`;
+    return `<div class="item${partial?' partial':''}" style="justify-content:flex-start"><div style="width:${n===60?112:132}px;flex:none" class="mute"><span class="dot" style="background:${used?'var(--c-'+catOf(used)+')':'var(--line)'}"></span>${n===60?clock(from/60)+' – '+clock(to/60):slotLbl(from).replace(/ (am|pm)$/,'')+' – '+slotLbl(to)}</div>${cell}</div>`;
   }).join('')+(late.length?`<h3 style="margin-top:16px">After ${clock(DE())}</h3><p class="mute">These count toward this day. Change them under Your day.</p>`+late.map(e=>`<div class="item"><div><span class="dot" style="background:var(--c-${catOf(e)})"></span><b>${esc(e.start)}</b> ${esc(e.text)} <span class="mute">${hrs(e.min)}</span></div></div>`).join(''):'');
 }
 const inDay=r=>day(viewDate).entries.some(e=>e.text===r.name&&e.start===r.start);
@@ -1190,6 +1205,7 @@ document.addEventListener('change',e=>{
   if(c==='gapother'){if(!x.value)return;const dt=x.dataset.date,st=+id,len=+x.dataset.len,sel=document.getElementById('gl-'+dt+'-'+st),mins=Math.min(len,+(sel&&sel.value)||len);addEntries([{text:ACTS[x.value][0],act:x.value,min:mins,start:hhmm(st),person:'',money:0}],dt);return render()}
   if(c==='ics'){x.files[0]?.text().then(importICS);return}
   if(c==='restore'){x.files[0]?.text().then(t=>{restore(JSON.parse(t));render();toast('Backup restored: '+sum(Object.values(S.days),d=>d.entries.length)+' activities')}).catch(()=>toast('That file is not a Becoming backup'));x.value='';return}
+  if(c==='slotfree'){leaveDemo();const[a0,z0]=id.split('-').map(Number);if(x.value)addEntries([{text:ACTS[x.value][0],act:x.value,min:z0-a0,person:'',money:0,start:hhmm(a0),slot:true}],viewDate);render();return}
   if(c==='slot'){
     leaveDemo();const from=+id,n=slotN(),d=S.days[viewDate]||={entries:[]};
     if(x.value){addEntries([{text:ACTS[x.value][0],act:x.value,min:n,person:'',money:0,start:hhmm(from),slot:true}],viewDate)}
@@ -1199,7 +1215,7 @@ document.addEventListener('change',e=>{
   if(demo&&['act','min','goal'].includes(c))leaveDemo(),render();
   else{
     leaveDemo();
-    if(['act','min','goal'].includes(c)){const en=S.days[viewDate]?.entries.find(e=>e.id===id);if(en){en[c]=c==='min'?Math.max(1,Math.min(960,+x.value||1)):x.value;save(viewDate);render()}return}
+    if(['act','min','goal'].includes(c)){const en=S.days[viewDate]?.entries.find(e=>e.id===id);if(en){if(c==='act'){const old=en.act,auto=en.slot||en.text.trim().toLowerCase()===ACTS[old][0].toLowerCase()||parseOne(en.text).act===old&&old!=='other';en.act=x.value;if(auto)en.text=ACTS[x.value][0]}else en[c]=c==='min'?Math.max(1,Math.min(960,+x.value||1)):x.value;save(viewDate);render()}return}
     if(c==='sleep'||c==='answer'){const d=S.days[today()]||=({entries:[]});d[c]=c==='sleep'?+x.value:x.value;return save(today())}
     if(c==='rate'){const n=Number(x.value);if(Number.isFinite(n))S.profile.rates[id]=Math.max(-50,Math.min(50,n))}
     else if(c==='aname'||c==='acat'){
