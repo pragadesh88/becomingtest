@@ -233,7 +233,58 @@ details summary{cursor:pointer;font-weight:600}.how{display:grid;grid-template-c
 .ur{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
 .gp{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.gp:first-of-type{border-top:0}.gp select{max-width:100%}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+
+/* ===== Phone layout (app-like) ===== */
+@media(max-width:700px){
+html{-webkit-text-size-adjust:100%}
+body{padding-bottom:0}
+.app{padding:0;gap:0;display:block}
+.content{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;border-radius:0!important;padding:12px 14px calc(92px + env(safe-area-inset-bottom))!important}
+.side{position:fixed!important;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));top:auto!important;height:auto!important;z-index:50;padding:6px!important;border-radius:22px!important;overflow:visible;flex-direction:row;box-shadow:0 10px 34px rgba(80,50,30,.22)!important;background:rgba(255,255,255,.92)!important;backdrop-filter:blur(14px)!important}
+html[data-theme=dark] .side{background:rgba(18,22,36,.92)!important}
+.side .brand,.side .foot{display:none}
+.side nav{display:grid!important;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;gap:2px;overflow:visible;padding:0}
+.side nav button{flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:11px;border-radius:16px;justify-content:center;text-align:center;min-width:0}
+.side nav button svg{width:21px;height:21px}
+header.top{margin:0 0 10px;align-items:center;gap:8px}
+header.top h1{font-size:26px}
+header.top #psub{display:none}
+header.top .pri{padding:9px 14px;font-size:14px}
+.ov{display:flex;flex-direction:column;gap:12px}
+.ov>*{margin:0!important}
+.ov>.kg{order:1}.ov>:nth-child(4){order:2}.ov>.tint{order:3}.ov>.logrow{order:4}.ov>.row3{order:5}.ov>:nth-child(6){order:6}.ov>:nth-child(7){order:7}
+.kg{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.k{padding:12px 13px!important;gap:6px!important;border-radius:18px!important}
+.k .kh{font-size:12px;gap:6px}.k .kh .ico{width:22px;height:22px}
+.k .kb{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.k .kn b{font-size:26px}
+.k .kv small{display:none}
+.k .kb>svg:not(.kring),.k .kb>.bars,.k .kb>div:not(.kv){display:none}
+.k .kring{width:42px;height:42px;flex:none}
+.k .kb>button.pri{display:inline-flex;padding:7px 12px;font-size:13px}
+.k .xtra{font-size:11.5px;padding-top:7px;line-height:1.35}
+.card,.row3>*{padding:15px!important;border-radius:18px!important}
+.card>h2,.card h2{font-size:18px}
+.logrow{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+.chips{flex-wrap:nowrap;overflow-x:auto;margin-left:-15px;margin-right:-15px;padding:2px 15px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips>*{flex:none}
+.row3{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+.points.two{grid-template-columns:minmax(0,1fr)}
+#duck,.duck{transform:scale(.8);transform-origin:bottom right}
+}
+@media(max-width:700px) and (display-mode:standalone){.content{padding-top:calc(12px + env(safe-area-inset-top))!important}}
+
+@media(max-width:700px){
+.side nav{display:flex!important;overflow-x:auto;scrollbar-width:none;gap:2px}
+.side nav::-webkit-scrollbar{display:none}
+.side nav button{flex:0 0 auto;min-width:74px}
+.k .kb>*:not(.kv):not(.kring):not(button){display:none!important}
+.k .kn{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.k .kn b{font-size:25px;white-space:nowrap}
+#duck{display:none!important}
+.content>p,.greet{font-size:15px;line-height:1.5}
+}</style>
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -781,7 +832,7 @@ function moodHint(d){
   const avg=a=>a.length?sum(a,x=>x)/a.length:null,best=[['exercise or health time',e=>catOf(e)==='health'],['family or friends',e=>catOf(e)==='relationships'],['learning',e=>catOf(e)==='growth'],['unplanned time',e=>catOf(e)==='unplanned']].map(([n,f])=>{const y=avg(rows.filter(([,x])=>x.entries.some(f)).map(([,x])=>x.mood)),z=avg(rows.filter(([,x])=>!x.entries.some(f)).map(([,x])=>x.mood));return y===null||z===null?null:{n,y:y+1,z:z+1,d:Math.abs(y-z)}}).filter(Boolean).sort((a,b)=>b.d-a.d)[0];
   return best?'Your pattern: on days with '+best.n+' your mood averages '+best.y.toFixed(1)+' out of 5, without it '+best.z.toFixed(1)+'. More in Insights.':'No clear link yet. Keep checking in.';
 }
-function overview(){return logRow()+kpiRow2()+attention()+sunHero()+`<div class="row3">${topCard2()}${balanceCard()}${goalsCard()}</div>`+trend()+howCard()}
+function overview(){return '<div class="ov">'+logRow()+kpiRow2()+attention()+sunHero()+`<div class="row3">${topCard2()}${balanceCard()}${goalsCard()}</div>`+trend()+howCard()+'</div>'}
 /* ---- easier logging: now doing, usual day, fill the gaps ---- */
 const hhmm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const t12=st=>{const[a,b]=st.split(':');return fmtT(+a+(+b||0)/60)};
