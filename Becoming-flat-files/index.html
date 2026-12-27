@@ -252,7 +252,7 @@ header.top #psub{display:none}
 header.top .pri{padding:9px 14px;font-size:14px}
 .ov{display:flex;flex-direction:column;gap:12px}
 .ov>*{margin:0!important}
-.ov>.kg{order:1}.ov>:nth-child(4){order:2}.ov>.tint{order:3}.ov>.logrow{order:4}.ov>.row3{order:5}.ov>:nth-child(6){order:6}.ov>:nth-child(7){order:7}
+
 .kg{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
 .k{padding:12px 13px!important;gap:6px!important;border-radius:18px!important}
 .k .kh{font-size:12px;gap:6px}.k .kh .ico{width:22px;height:22px}
@@ -284,7 +284,47 @@ header.top .pri{padding:9px 14px;font-size:14px}
 .k .kn b{font-size:25px;white-space:nowrap}
 #duck{display:none!important}
 .content>p,.greet{font-size:15px;line-height:1.5}
-}</style>
+}
+.ov{display:flex;flex-direction:column;gap:16px}.ov>*{margin:0!important}
+.morein{display:flex;flex-direction:column;gap:16px}
+.segm{margin:0 0 10px;gap:6px;align-items:center}.segm button{padding:6px 12px}.segm button.on{background:var(--soft);color:var(--acc);border-color:var(--acc)}
+.logtabs{display:none}
+details.more>summary{display:none}
+@media(max-width:700px){
+.ov{gap:10px}.morein{gap:10px}
+
+.logtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:-2px}
+.logtabs button{padding:9px 4px;font-size:13.5px;border-radius:14px}
+.logtabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.logrow[data-t=now]>:nth-child(n+2),.logrow[data-t=usual]>:nth-child(1),.logrow[data-t=usual]>:nth-child(3),.logrow[data-t=gaps]>:nth-child(-n+2){display:none}
+details.more>summary{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-weight:700;font-size:14.5px;cursor:pointer;list-style:none}
+details.more>summary::after{content:"+";font-size:20px;color:var(--acc)}
+details.more[open]>summary::after{content:"–"}
+details.more[open]>summary{margin-bottom:10px}
+.k .xtra{display:none}
+.k{padding:11px 12px!important}
+.k .kn b{font-size:23px}
+.tint .points li:nth-child(n+3){display:none}
+.tint{padding:12px 14px!important}
+.sunwrap+*,.ov .card .mute:first-child{font-size:13px}
+.card{padding:13px!important}
+.card>.mute:first-of-type{margin-bottom:8px}
+.dismiss,.demo{padding:10px 12px!important}
+}
+
+@media(max-width:700px){
+#main>p:first-child{font-size:14px;line-height:1.4;margin:0}
+#main>p:first-child .mute{display:none}
+.card:has(.sunwrap)>p.mute,.card:has(.sunwrap) .gnote,.card:has(.sunwrap) .qa>label{display:none}
+.card:has(.sunwrap) .stime{font-size:26px}
+.card:has(.sunwrap) .sphase{font-size:12.5px}
+.card:has(.sunwrap) .sunside{gap:8px}
+.card:has(.sunwrap)>h2{font-size:17px}
+.logrow>.card>.mute:first-of-type{display:none}
+.logrow .item{padding:8px 0}
+.morein .grid{display:flex;flex-direction:column;gap:10px}
+}
+</style>
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -377,29 +417,54 @@ const minOf=(es,c)=>sum(es.filter(e=>catOf(e)===c),e=>e.min);
 function streak(test){let n=0,d=today();if(!day(d).entries.some(test))d=addDays(d,-1);while(day(d).entries.some(test)){n++;d=addDays(d,-1)}return n}
 
 /* ---------- understanding plain-language updates ---------- */
+/* time helpers for plain-language ranges such as "8 to 8.30" or "9.30 to 12" */
+const RANGE_RE=/(\d{1,2})(?:[:.](\d\d))?\s*(am|pm)?\s*(?:to|till|until|-|–)\s*(\d{1,2})(?:[:.](\d\d))?\s*(am|pm)?/i;
+const hasRange=t=>RANGE_RE.test(t)&&/\d\s*(?:to|till|until|-|–)\s*\d/i.test(t);
+function readRange(l){
+  const m=l.match(RANGE_RE);if(!m)return null;
+  const h1=+m[1],m1=+(m[2]||0),h2=+m[4],m2=+(m[5]||0),a1=(m[3]||'').toLowerCase(),a2=(m[6]||'').toLowerCase();
+  if(h1>24||h2>24||m1>59||m2>59)return null;
+  const eve=/\b(evening|night|tonight|afternoon)\b/.test(l);
+  const h24=(h,ap)=>ap==='pm'?(h%12)+12:ap==='am'?(h%12):null;
+  const guess=h=>h===0||h===12||h>12?h:((h<DS()||eve)?h+12:h);
+  let s0=h24(h1,a1),e0=h24(h2,a2);
+  if(s0===null&&e0===null){s0=guess(h1);e0=guess(h2);if(e0*60+m2<=s0*60+m1&&e0<12)e0+=12}
+  else if(s0===null){s0=h24(h1,a2);if(s0*60+m1>=e0*60+m2&&s0>=12)s0-=12}
+  else if(e0===null){e0=h24(h2,a1);if(e0*60+m2<=s0*60+m1)e0+=12}
+  const a=s0*60+m1;let z=e0*60+m2;if(z<=a)z+=1440;
+  if(z-a>960)return null;
+  return {a,z,text:m[0]};
+}
 function parseOne(t){
-  const l=t.toLowerCase();
-  let min=0;
+  let l=t.toLowerCase();
+  const R=readRange(l);let min=0;
+  if(R)l=l.replace(R.text,' ');
   l.replace(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/g,(_,n,u)=>{min+=u[0]==='h'?n*60:+n});
   if(!min&&/half an hour/.test(l))min=30; if(!min&&/\ban hour\b/.test(l))min=60; if(!min)min=30;
   let act='other';for(const k in ACTS){if(ACTS[k][3]&&new RegExp('\\b('+ACTS[k][3]+')').test(l)){act=k;break}}
   const who=PEOPLE.find(p=>new RegExp('\\b('+p[1]+')').test(l));
   const money=(l.match(/(?:₹|rs\.?\s*|inr\s*)([\d,]+)/)||[])[1];
-  const rg=l.match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)\s*(?:to|-)\s*(\d{1,2})(?::(\d\d))?\s*(am|pm)/);
-  const at=(h,m,ap)=>((+h%12)+(ap==='pm'?12:0))*60+(+m||0);
   let start=null;const tm=l.match(/\bat (\d{1,2})(?::(\d\d))?\s*(am|pm)?/);
   if(tm){let h=+tm[1];if(tm[3]==='pm'&&h<12)h+=12;if(tm[3]==='am'&&h===12)h=0;if(h<24)start=String(h).padStart(2,'0')+':'+(tm[2]||'00')}
-  if(rg){const a=at(rg[1],rg[2],rg[3]),z=at(rg[4],rg[5],rg[6]);min=(z-a+1440)%1440||min;start=String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0')}
-  let until=null;const um=!rg&&!tm&&l.match(/\b(?:up ?to|until|till)\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?/);
+  if(R){min=R.z-R.a;const sm=R.a%1440;start=String(Math.floor(sm/60)).padStart(2,'0')+':'+String(sm%60).padStart(2,'0')}
+  let until=null;const um=!R&&!tm&&l.match(/\b(?:up ?to|until|till)\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?/);
   if(um){let h=+um[1];const ap=um[3];if(ap||act==='sleep'){if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;if(h<24)until=h*60+(+um[2]||0)}}
-  return {text:t.trim(),act,min:Math.min(Math.round(min),960),person:who?who[0]:'',money:money?+money.replace(/,/g,''):0,start,until};
+  let label=t.trim();if(R)label=label.replace(new RegExp(R.text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),' ').replace(/\s+/g,' ').replace(/^[\s,:-]+|[\s,:-]+$/g,'')||ACTS[act][0];
+  return {text:label,act,min:Math.min(Math.round(min),960),person:who?who[0]:'',money:money?+money.replace(/,/g,''):0,start,until};
 }
-const parseLocal=t=>t.split(/\n|;|\. (?=[A-Z])/).filter(s=>s.trim().length>2).map(parseOne);
+const parseLocal=t=>t.split(/\n|;|,\s*(?=\d{1,2}(?:[:.]\d\d)?\s*(?:am|pm)?\s*(?:to|till|until|-|–)\s*\d)|\. (?=[A-Z])/).filter(s=>s.trim().length>2).map(parseOne);
 async function parseAI(t){
   const keys=Object.entries(ACTS).filter(([k])=>!D().profile.acts[k]?.hidden).map(([k,v])=>k+' = '+v[0]).join(', ');
   const r=await cap.sample.json('Split this life update into separate activities. Reply only with a JSON array of objects {"text":short description,"act":one key from the list,"min":minutes as a number,"person":"Family"|"Friends"|"Colleagues"|"Clients"|"","money":rupees earned or 0,"start":"HH:MM" 24h or null}. Chosen rest or entertainment is "rest", not waste, unless the person calls it wasted or unintended. Keys: '+keys+'.\nUpdate: '+JSON.stringify(t),{modelTier:'quick'});
   if(!Array.isArray(r)||!r.length)throw new Error('empty');
   return r.slice(0,20).map(x=>({text:String(x.text||t).slice(0,200),act:ACTS[x.act]?x.act:'other',min:Math.max(1,Math.min(960,+x.min||30)),person:PEOPLE.some(p=>p[0]===x.person)?x.person:'',money:+x.money||0,start:/^\d\d:\d\d$/.test(x.start)?x.start:null}));
+}
+function carve(d,from,to){
+  const out=[];d.entries.forEach(e=>{const a=dayMin(e.start),z=a+e.min;
+    if(z<=from||a>=to){out.push(e);return}
+    if(a<from)out.push({...e,min:from-a});
+    if(z>to)out.push({...e,id:uid(),start:hhmm(to),min:z-to,slot:false});});
+  d.entries=out.filter(e=>e.min>=1);
 }
 function addEntries(list,date){
   leaveDemo();applyActs();
@@ -408,7 +473,7 @@ function addEntries(list,date){
   list.forEach(x=>{if(x.until!=null&&!x.start){const U=x.until<DS()*60?x.until+1440:x.until;let s0=DS()*60;d.entries.forEach(e=>{const en=dayMin(e.start)+e.min;if(en<=U&&en>s0)s0=en});
     if(U>s0){x.min=Math.min(960,U-s0);const sm=s0%1440;x.start=String(Math.floor(sm/60)).padStart(2,'0')+':'+String(sm%60).padStart(2,'0')}}delete x.until});
   [...list].reverse().forEach(x=>{if(!x.start){const s=Math.max(0,end-x.min);x.start=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');end=s}});
-  list.forEach(x=>{const g=S.goals.find(g=>g.act===ACTS[x.act][1]);d.entries.push({id:uid(),goal:g?g.id:'',...x})});
+  list.forEach(x=>{if(x.start&&x.min>0){const a=dayMin(x.start);carve(d,a,a+x.min)}const g=S.goals.find(g=>g.act===ACTS[x.act][1]);d.entries.push({id:uid(),goal:g?g.id:'',...x})});
   d.entries.sort((a,b)=>dayMin(a.start)-dayMin(b.start));
   save(date);
 }
@@ -530,17 +595,22 @@ function timerBox(){
   return `<div class="row" style="margin-top:10px">${t?`<b class="grow">${esc(ACTS[t.act][0])}: <span id="clock">${elapsed(t.at)}</span></b><button class="pri" data-a="stop">Stop and save</button>`:`<select id="tact" aria-label="Activity to time" style="flex:1;min-width:0">${actOpts('learn')}</select><button class="pri" data-a="start">Start timer</button>`}</div>`;
 }
 const elapsed=at=>{const s=Math.max(0,Math.floor((Date.now()-at)/1000));return (s>=3600?Math.floor(s/3600)+':':'')+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const slotN=()=>[15,30,60].includes(+D().profile?.slot)?+D().profile.slot:60;
+const slotLbl=m=>{m=((m%1440)+1440)%1440;const H=Math.floor(m/60),M=m%60;return ((H%12)||12)+(M?':'+String(M).padStart(2,'0'):'')+(H<12?' am':' pm')};
 function hourGrid(){
-  const es=day(viewDate).entries;
+  const es=day(viewDate).entries,n=slotN();
   const late=es.filter(e=>dayMin(e.start)>=DE()*60);
-  return `<p class="mute">Your day runs from ${clock(DS())} to ${clock(DE())}. Pick an activity for each hour. It saves as you choose. You can change the day window in Settings.</p>`+Array.from({length:Math.max(1,DE()-DS())},(_,i)=>{
-    const h=i+DS(),from=h*60,here=es.filter(e=>dayMin(e.start)>=from&&dayMin(e.start)<from+60),over=es.find(e=>dayMin(e.start)<from&&dayMin(e.start)+e.min>from);
-    const one=here.length===1&&here[0].min===60&&here[0].start.endsWith(':00')&&(here[0].slot||here[0].text===ACTS[here[0].act][0])?here[0]:null;
-    const cov=!one&&es.find(e=>{const s0=dayMin(e.start);return s0<=from&&s0+e.min>=from+60}),pick=one||(cov&&here.every(e=>e===cov)&&(!over||over===cov)?cov:null);
-    const cell=pick||(!here.length&&!over)?`<select id="s-${h}" data-c="slot" data-id="${h}" style="flex:1;min-width:0" aria-label="Activity ${clock(h)} to ${clock(h+1)}"><option value="">Add activity</option>${actOpts(pick?pick.act:'')}</select>`
+  const seg=`<div class="row segm" role="group" aria-label="Slot length"><span class="mute">Slot length</span>${[[15,'15 min'],[30,'30 min'],[60,'1 hour']].map(([v,l])=>`<button data-a="slotn" data-v="${v}" class="${n===v?'on':''}">${l}</button>`).join('')}</div>`;
+  const count=Math.max(1,Math.round((DE()-DS())*60/n));
+  return seg+`<p class="mute">Your day runs from ${clock(DS())} to ${clock(DE())}. Pick an activity for each ${n===60?'hour':n+' minutes'}. It saves as you choose. You can change the day window in Settings.</p>`+Array.from({length:count},(_,i)=>{
+    const from=DS()*60+i*n,to=from+n,
+      here=es.filter(e=>dayMin(e.start)>=from&&dayMin(e.start)<to),over=es.find(e=>dayMin(e.start)<from&&dayMin(e.start)+e.min>from);
+    const one=here.length===1&&here[0].min===n&&dayMin(here[0].start)===from?here[0]:null;
+    const cov=!one&&es.find(e=>{const s0=dayMin(e.start);return s0<=from&&s0+e.min>=to}),pick=one||(cov&&here.every(e=>e===cov)&&(!over||over===cov)?cov:null);
+    const cell=pick||(!here.length&&!over)?`<select id="s-${from}" data-c="slot" data-id="${from}" style="flex:1;min-width:0" aria-label="Activity ${slotLbl(from)} to ${slotLbl(to)}"><option value="">Add activity</option>${actOpts(pick?pick.act:'')}</select>`
       :`<span class="grow">${here.length?here.map(e=>`${esc(e.text)} <span class="mute">${hrs(e.min)}</span>`).join(', '):esc(over.text)+' <span class="mute">continues</span>'}</span>`;
     const used=pick||here[0]||over;
-    return `<div class="item" style="justify-content:flex-start"><div style="width:112px;flex:none" class="mute"><span class="dot" style="background:${used?'var(--c-'+catOf(used)+')':'var(--line)'}"></span>${clock(h)} – ${clock(h+1)}</div>${cell}</div>`;
+    return `<div class="item" style="justify-content:flex-start"><div style="width:${n===60?112:132}px;flex:none" class="mute"><span class="dot" style="background:${used?'var(--c-'+catOf(used)+')':'var(--line)'}"></span>${n===60?clock(from/60)+' – '+clock(to/60):slotLbl(from).replace(/ (am|pm)$/,'')+' – '+slotLbl(to)}</div>${cell}</div>`;
   }).join('')+(late.length?`<h3 style="margin-top:16px">After ${clock(DE())}</h3><p class="mute">These count toward this day. Change them under Your day.</p>`+late.map(e=>`<div class="item"><div><span class="dot" style="background:var(--c-${catOf(e)})"></span><b>${esc(e.start)}</b> ${esc(e.text)} <span class="mute">${hrs(e.min)}</span></div></div>`).join(''):'');
 }
 const inDay=r=>day(viewDate).entries.some(e=>e.text===r.name&&e.start===r.start);
@@ -832,7 +902,7 @@ function moodHint(d){
   const avg=a=>a.length?sum(a,x=>x)/a.length:null,best=[['exercise or health time',e=>catOf(e)==='health'],['family or friends',e=>catOf(e)==='relationships'],['learning',e=>catOf(e)==='growth'],['unplanned time',e=>catOf(e)==='unplanned']].map(([n,f])=>{const y=avg(rows.filter(([,x])=>x.entries.some(f)).map(([,x])=>x.mood)),z=avg(rows.filter(([,x])=>!x.entries.some(f)).map(([,x])=>x.mood));return y===null||z===null?null:{n,y:y+1,z:z+1,d:Math.abs(y-z)}}).filter(Boolean).sort((a,b)=>b.d-a.d)[0];
   return best?'Your pattern: on days with '+best.n+' your mood averages '+best.y.toFixed(1)+' out of 5, without it '+best.z.toFixed(1)+'. More in Insights.':'No clear link yet. Keep checking in.';
 }
-function overview(){return '<div class="ov">'+logRow()+kpiRow2()+attention()+sunHero()+`<div class="row3">${topCard2()}${balanceCard()}${goalsCard()}</div>`+trend()+howCard()+'</div>'}
+function overview(extra=''){return '<div class="ov">'+kpiRow2()+sunHero()+logRow()+attention()+`<details class="more" ${innerWidth>700?'open':''}><summary>More: check-in, top activities, balance, goals, trend</summary><div class="morein"><div class="row3">${topCard2()}${balanceCard()}${goalsCard()}</div>${trend()}${howCard()}${extra}</div></details>`+'</div>'}
 /* ---- easier logging: now doing, usual day, fill the gaps ---- */
 const hhmm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const t12=st=>{const[a,b]=st.split(':');return fmtT(+a+(+b||0)/60)};
@@ -874,16 +944,16 @@ function gapsList(date,limit){
   return `<p class="mute">${g.length} unlogged ${g.length>1?'stretches':'stretch'}. Tap what you were doing, or choose how long it was.</p>`+g.slice(0,limit).map(x=>gapRow(date,x)).join('')+(g.length>limit?`<div class="row" style="margin-top:10px"><button data-a="gapsall">See all ${g.length}</button></div>`:'');
 }
 function gapsCard(){return card('Fill the gaps',gapsList(today(),3))}
-function logRow(){return `<div class="logrow">${nowCard()}${usualCard()}${gapsCard()}</div>`}
+let logTab='now';
+function logRow(){return `<div class="logtabs" role="group" aria-label="Log your time"><button data-a="logtab" data-v="now" class="${logTab==='now'?'on':''}">Now doing</button><button data-a="logtab" data-v="usual" class="${logTab==='usual'?'on':''}">Usual day</button><button data-a="logtab" data-v="gaps" class="${logTab==='gaps'?'on':''}">Gaps</button></div><div class="logrow" data-t="${logTab}">${nowCard()}${usualCard()}${gapsCard()}</div>`}
 const V={
 today(){
   const d=day(today()),es=d.entries,p=D().profile,h=new Date().getHours();
   const q=QUESTIONS[Math.floor(Date.now()/864e5)%QUESTIONS.length];
   return `<p><b>${h<12?'Good morning':h<17?'Good afternoon':'Good evening'}${p.name?', '+esc(p.name):''}.</b> ${p.identity?'You are becoming: '+esc(p.identity)+'.':'Describe who you want to become in Goals.'} ${p.mission?'<span class="mute">Mission: '+esc(p.mission)+'</span>':''}</p>`+
-  overview()+
-  `<div class="grid">
+  overview(`<div class="grid">
   ${card('Check in',`<p>How do you feel?</p><div class="row">${MOODS.map((m,i)=>`<button data-a="mood" data-v="${i}" class="${d.mood===i?'on':''}">${m}</button>`).join('')}</div><p class="mute" id="moodhint">${moodHint(d)}</p><p><label>Hours slept last night <input id="sleep" data-c="sleep" type="number" min="0" max="14" step="0.5" value="${d.sleep??''}" style="width:80px"></label></p><h3>${esc(q)}</h3><textarea id="answer" data-c="answer">${esc(d.answer)}</textarea>`)}
-  ${card('Evening review',`<p>Achieved: ${esc(achievement(es))}</p><p>Challenge: ${minOf(es,'unplanned')?hrs(minOf(es,'unplanned'))+' of unplanned time.':'No unplanned time logged.'}</p><p>Tomorrow: ${D().goals.length?'give 30 minutes to “'+esc([...D().goals].sort((a,b)=>(lastWorked(b)??999)-(lastWorked(a)??999))[0].title)+'”.':'choose one goal in the Goals tab.'}</p>`)}</div>`;
+  ${card('Evening review',`<p>Achieved: ${esc(achievement(es))}</p><p>Challenge: ${minOf(es,'unplanned')?hrs(minOf(es,'unplanned'))+' of unplanned time.':'No unplanned time logged.'}</p><p>Tomorrow: ${D().goals.length?'give 30 minutes to “'+esc([...D().goals].sort((a,b)=>(lastWorked(b)??999)-(lastWorked(a)??999))[0].title)+'”.':'choose one goal in the Goals tab.'}</p>`)}</div>`);
 },
 timeline(){
   const es=day(viewDate).entries;
@@ -1009,6 +1079,8 @@ async function act(a,b){
   if(a==='range'){range=+v;return render()}
   if(a==='day'){viewDate=addDays(viewDate,+v);return render()}
   if(a==='mode'){mode=v;return render()}
+  if(a==='logtab'){logTab=v;return render()}
+  if(a==='slotn'){leaveDemo();S.profile.slot=+v;save();return render()}
   if(a==='theme'){const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('becoming-theme',n)}catch(e){}return duckSay(n==='dark'?'Night mode. Sweet dreams!':'Sunny mode on!')}
   if(a==='sunh'){setSun(+v);return}
   if(a==='qafocus'){const x=document.getElementById('qa');x?.scrollIntoView({block:'center',behavior:'smooth'});x?.focus({preventScroll:true});return}
@@ -1034,13 +1106,13 @@ async function act(a,b){
     addEntries(l,viewDate);render();return toast('Added '+l.length+(l.length>1?' activities':' activity'));
   }
   if(a==='qa'){const box=document.getElementById('qa'),text=box.value.trim();if(!text)return toast('Type what you did first');b.disabled=true;
-    let l;try{l=(cap.sample&&!/\b(up ?to|until|till)\s+\d|\d\s*(am|pm)\s*(to|-)/i.test(text))?await parseAI(text):parseLocal(text)}catch(e){l=parseLocal(text)}
+    let l;try{l=(cap.sample&&!/\b(up ?to|until|till)\s+\d/i.test(text)&&!hasRange(text))?await parseAI(text):parseLocal(text)}catch(e){l=parseLocal(text)}
     addEntries(l,today());render();return toast('Added '+l.length+(l.length>1?' activities':' activity'))}
   if(a==='fresh'){leaveDemo();save();return render()}
   if(a==='log'||a==='past'){
     const box=document.getElementById(a==='log'?'log':'past'),text=box.value.trim();if(!text)return toast('Type what you did first');
     const date=a==='log'?today():viewDate;b.disabled=true;b.textContent='Adding…';
-    let l;try{l=(cap.sample&&!/\b(up ?to|until|till)\s+\d|\d\s*(am|pm)\s*(to|-)/i.test(text))?await parseAI(text):parseLocal(text)}catch(e){l=parseLocal(text)}
+    let l;try{l=(cap.sample&&!/\b(up ?to|until|till)\s+\d/i.test(text)&&!hasRange(text))?await parseAI(text):parseLocal(text)}catch(e){l=parseLocal(text)}
     addEntries(l,date);box.value='';render();const n=document.getElementById(box.id);if(n)n.value='';
     return toast('Added '+l.length+(l.length>1?' activities':' activity'));
   }
@@ -1119,13 +1191,10 @@ document.addEventListener('change',e=>{
   if(c==='ics'){x.files[0]?.text().then(importICS);return}
   if(c==='restore'){x.files[0]?.text().then(t=>{restore(JSON.parse(t));render();toast('Backup restored: '+sum(Object.values(S.days),d=>d.entries.length)+' activities')}).catch(()=>toast('That file is not a Becoming backup'));x.value='';return}
   if(c==='slot'){
-    leaveDemo();const h=+id,d=S.days[viewDate]||={entries:[]},start=String(h%24).padStart(2,'0')+':00';
-    const from=h*60,cov=d.entries.find(e=>{const s0=dayMin(e.start);return e.min>60&&s0<=from&&s0+e.min>=from+60});
-    if(cov){if(x.value===cov.act)return;const s0=dayMin(cov.start),fmt=m=>{m%=1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
-      d.entries=d.entries.filter(e=>e!==cov);if(from>s0)d.entries.push({...cov,id:uid(),min:from-s0});if(s0+cov.min>from+60)d.entries.push({...cov,id:uid(),start:fmt(from+60),min:s0+cov.min-from-60});d.entries.sort((a,b)=>dayMin(a.start)-dayMin(b.start))}
-    else d.entries=d.entries.filter(e=>!(e.min===60&&+e.start.slice(0,2)===h%24));
-    if(x.value)addEntries([{text:ACTS[x.value][0],act:x.value,min:60,person:'',money:0,start,slot:true}],viewDate);else save(viewDate);
-    render();document.getElementById('s-'+h)?.focus({preventScroll:true});return;
+    leaveDemo();const from=+id,n=slotN(),d=S.days[viewDate]||={entries:[]};
+    if(x.value){addEntries([{text:ACTS[x.value][0],act:x.value,min:n,person:'',money:0,start:hhmm(from),slot:true}],viewDate)}
+    else{carve(d,from,from+n);save(viewDate)}
+    render();document.getElementById('s-'+from)?.focus({preventScroll:true});return;
   }
   if(demo&&['act','min','goal'].includes(c))leaveDemo(),render();
   else{
