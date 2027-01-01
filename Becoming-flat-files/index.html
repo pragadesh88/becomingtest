@@ -346,10 +346,10 @@ details.more[open]>summary{margin-bottom:10px}
 .quote{margin:16px 0 14px;padding:14px 16px 12px 18px;border-radius:18px;background:rgba(255,255,255,.42);backdrop-filter:blur(6px);font:italic 500 17px/1.45 Georgia,'Times New Roman',serif;position:relative}
 .hero-night .quote{background:rgba(255,255,255,.1)}
 .quote .qm{font:800 40px/0 var(--disp);position:absolute;left:6px;top:20px;opacity:.28}
-.quote cite{display:block;margin-top:8px;font:700 13px/1 var(--body,inherit);font-style:normal;opacity:.7}
+.quote cite{display:block;margin-top:8px;font-weight:700;font-size:13px;line-height:1;font-style:normal;opacity:.7}
 .quote cite::before{content:"— "}
 .hero-row{display:flex;flex-wrap:wrap;gap:8px}
-.hp{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.55);color:inherit;font:700 13.5px/1 inherit;cursor:pointer}
+.hp{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.55);color:inherit;font-weight:700;font-size:13.5px;line-height:1;font-family:inherit;cursor:pointer}
 .hero-night .hp{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.25)}
 span.hp{cursor:default}
 .hero-sky i{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(1px);animation:drift 9s ease-in-out infinite}
@@ -413,6 +413,19 @@ span.hp{cursor:default}
 .yi .x{padding:4px 10px;font-size:16px}
 .ytab{width:100%;border-collapse:collapse;font-size:13.5px}.ytab th,.ytab td{padding:8px 4px;text-align:left;border-bottom:1px solid var(--line)}.ytab th{color:var(--mute);font-weight:600}
 @media(max-width:700px){.signpost{grid-template-columns:minmax(0,1fr);gap:10px}.yr-big{font-size:54px}.ytitle{font-size:19px}}
+
+.quote{display:grid!important;grid-template-columns:28px minmax(0,1fr);column-gap:8px;align-items:start;text-align:left;padding:14px 16px 12px 12px!important;font:italic 500 17px/1.5 Georgia,'Times New Roman',serif}
+.quote .qm{position:static!important;grid-row:1/3;font:800 50px/.85 Georgia,serif!important;opacity:.4;margin-top:2px;text-align:center}
+.quote .qt{margin:0;font:inherit;text-wrap:pretty}
+.quote cite{grid-column:2;margin-top:10px!important;text-align:right;font-weight:700;font-size:13px;line-height:1.2;font-style:normal}
+.k .emo{display:flex;flex-direction:column;align-items:center;gap:1px;margin-left:auto}
+.k .emo i{font-style:normal;font-size:30px;line-height:1}
+.k .emo small{font-weight:700;font-size:10.5px;line-height:1.1;letter-spacing:.01em;color:var(--mute);white-space:nowrap}
+.chip.tdy{background:rgba(120,90,60,.1)}
+@media(max-width:700px){.quote{font-size:15.5px!important;padding:12px 14px 10px 10px!important;grid-template-columns:24px minmax(0,1fr)}.quote .qm{font-size:42px!important}.k .emo i{font-size:26px}}
+
+.k .emo small{display:block}
+@media(max-width:700px){.k .kh{flex-wrap:nowrap}.k .kh .ico{flex:none}.k .kh{font-size:12.5px}.k .emo{flex:none}.k .chip.tdy{order:3}}
 </style>
 </head>
 <body>
@@ -561,7 +574,7 @@ function addEntries(list,date){
   const now=new Date();let end=date===today()?now.getHours()*60+now.getMinutes():18*60;
   list.forEach(x=>{if(x.until!=null&&!x.start){const U=x.until<DS()*60?x.until+1440:x.until;let s0=DS()*60;d.entries.forEach(e=>{const en=dayMin(e.start)+e.min;if(en<=U&&en>s0)s0=en});
     if(U>s0){x.min=Math.min(960,U-s0);const sm=s0%1440;x.start=String(Math.floor(sm/60)).padStart(2,'0')+':'+String(sm%60).padStart(2,'0')}}delete x.until});
-  [...list].reverse().forEach(x=>{if(!x.start){const s=Math.max(0,end-x.min);x.start=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');end=s}});
+  [...list].reverse().forEach(x=>{if(!x.start){let c=end;for(let g=0;g<60;g++){const hit=d.entries.find(e=>{const a0=dayMin(e.start);return a0<c&&a0+e.min>c-x.min});if(!hit)break;c=dayMin(hit.start)}const s=Math.max(0,c-x.min);x.start=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');end=s}});
   list.forEach(x=>{if(x.start&&x.min>0){const a=dayMin(x.start);carve(d,a,a+x.min)}const g=S.goals.find(g=>g.act===ACTS[x.act][1]);d.entries.push({id:uid(),goal:g?g.id:'',...x})});
   d.entries.sort((a,b)=>dayMin(a.start)-dayMin(b.start));
   save(date);
@@ -974,10 +987,10 @@ function kpiRow2(){
   const bd=span(7).map(d=>[d,score(day(d).entries)]).filter(x=>x[1]!==null).sort((a,b)=>b[1]-a[1])[0];
   const g={invested:0,wasted:0};te.filter(e=>catOf(e)!=='sleep').forEach(e=>{const k=GROUP(catOf(e));if(k!=='routine')g[k]+=e.min});const u=unlogged();
   const has7=cur.length>0;
-  const K=(ic,label,val,chipH,sub,viz,tag='div',attr='',xtra='',emo=null)=>`<${tag} class="k" ${attr}><div class="kh"><span class="ico">${ico(ic)}</span>${label}${emo?`<span class="emo" role="img" aria-label="${emo[1]}" title="${emo[1]}">${emo[0]}</span>`:''}</div><div class="kb"><div class="kv"><div class="kn"><b>${val}</b>${chipH}</div><small>${sub}</small></div>${viz}</div>${xtra?`<div class="xtra">${xtra}</div>`:''}</${tag}>`;
+  const K=(ic,label,val,chipH,sub,viz,tag='div',attr='',xtra='',emo=null)=>`<${tag} class="k" ${attr}><div class="kh"><span class="ico">${ico(ic)}</span>${label}${emo?`<span class="emo" role="img" aria-label="${emo[1]}" title="${emo[1]}"><i>${emo[0]}</i><small>${emo[1]}</small></span>`:''}</div><div class="kb"><div class="kv"><div class="kn"><b>${val}</b>${chipH}</div><small>${sub}</small></div>${viz}</div>${xtra?`<div class="xtra">${xtra}</div>`:''}</${tag}>`;
   return '<div class="kg">'+
-   K(IC2.hour,'Wasted time',hrs(lostMin(cur)),chip(lostMin(cur),lostMin(prev),false),'Last 7 days, compared with the 7 days before',bars(d12.map(d=>lostMin(day(d).entries)),'--bad'),'div','',esc(leakLine()),has7?faceWaste(lostMin(cur)):['😶','Nothing logged yet']).replace('<div class="k"','<div class="k lead"')+
-   K(IC2.up,'Invested time',hrs(invested(cur)),chip(invested(cur),invested(prev),true),'Last 7 days. Growth, money, health and people',bars(d12.map(d=>invested(day(d).entries)),'--good'),'div','',ib?'Biggest area: '+esc(CATS[ib[0]])+' ('+hrs(ib[1])+')':'Nothing invested yet this week.',has7?faceInvest(invested(cur)):['😶','Nothing logged yet'])+
+   K(IC2.hour,'Wasted time',hrs(lostMin(cur)),chip(lostMin(cur),lostMin(prev),false)+`<span class="chip tdy">Today ${hrs(g.wasted)}</span>`,'Last 7 days, compared with the 7 days before',bars(d12.map(d=>lostMin(day(d).entries)),'--bad'),'div','',esc(leakLine()),faceWaste(cur,te)).replace('<div class="k"','<div class="k lead"')+
+   K(IC2.up,'Invested time',hrs(invested(cur)),chip(invested(cur),invested(prev),true)+`<span class="chip tdy">Today ${hrs(g.invested)}</span>`,'Last 7 days. Growth, money, health and people',bars(d12.map(d=>invested(day(d).entries)),'--good'),'div','',ib?'Biggest area: '+esc(CATS[ib[0]])+' ('+hrs(ib[1])+')':'Nothing invested yet this week.',faceInvest(cur,te))+
    K(IC2.score,'Life score today',`<span data-count="${sc??''}">${sc??'–'}</span>`,avg!==null?`<span class="chip">avg ${avg}</span>`:'',`Today: ${hrs(g.invested)} invested, ${hrs(g.wasted)} wasted. Tap the ring to celebrate`,`<svg class="kring" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" fill="none" style="stroke:var(--line)" stroke-width="8"/><circle class="v" cx="38" cy="38" r="30" fill="none" style="stroke:var(--acc);--c:${C}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${(C*(1-(sc||0)/100)).toFixed(1)}" transform="rotate(-90 38 38)"/></svg>`,'button',`data-a="cheer" aria-label="Life score today ${sc??'not yet available'} out of 100. Tap to celebrate."`,bd?'Best day this week: '+new Date(bd[0]+'T12:00').toLocaleDateString('en-IN',{weekday:'long'})+' ('+bd[1]+')':'Log a day to see your best day.')+
    K(IC2.goal,'Unlogged today',u.total?hrs(u.miss):'–','',u.total?`of ${hrs(u.total)} so far today. Log them so nothing is lost`:`Your day starts at ${clock(DS())}`,u.total&&u.miss?'<button class="pri" data-a="qafocus">Log it</button>':'','div','',u.total?'Logged so far: '+hrs(u.total-u.miss)+' of '+hrs(u.total):'Nothing to log yet.')+'</div>';
 }
@@ -1013,10 +1026,12 @@ function greetHero(){
   const gs=D().goals,best=gs.map(g=>Math.min(100,Math.round(sum(goalEntries(g),e=>e.min)/60/g.hours*100))).sort((a,b)=>b-a)[0];
   const st=streak(e=>e.act!=='sleep');
   const pills=`<button class="hp" data-a="tab" data-v="goals">🎯 ${gs.length?gs.length+(gs.length>1?' goals':' goal')+' · best '+best+'%':'Set a goal'}</button>`+(st>=2?`<span class="hp">🔥 ${st}-day streak</span>`:'')+`<button class="hp" data-a="tab" data-v="year">🗓️ ${new Date().getFullYear()} vision</button>`;
-  return `<section class="hero hero-${pd}" aria-label="Greeting"><div class="hero-sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="hero-top"><span class="hero-ico" aria-hidden="true">${G[1]}</span><div><h2 class="hello"><b>${G[0]}</b>${name?`<span class="nm">, ${esc(name)}</span>`:''}</h2><div class="hdate">${n.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div></div><blockquote class="quote"><span class="qm" aria-hidden="true">“</span>${esc(q[0])}<cite>${esc(q[1])}</cite></blockquote><div class="hero-row">${pills}</div></section>`;
+  return `<section class="hero hero-${pd}" aria-label="Greeting"><div class="hero-sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="hero-top"><span class="hero-ico" aria-hidden="true">${G[1]}</span><div><h2 class="hello"><b>${G[0]}</b>${name?`<span class="nm">, ${esc(name)}</span>`:''}</h2><div class="hdate">${n.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div></div></div><blockquote class="quote"><span class="qm" aria-hidden="true">“</span><p class="qt">${esc(q[0])}</p><cite>${esc(q[1])}</cite></blockquote><div class="hero-row">${pills}</div></section>`;
 }
-const faceWaste=m=>{const a=m/7;return a<=20?['😄','Excellent']:a<=45?['🙂','Good']:a<=90?['😐','Watch it']:a<=150?['😟','Too much']:['😡','Leaking time']};
-const faceInvest=m=>{const a=m/7;return a>=180?['🤩','Superb']:a>=120?['😄','Great']:a>=60?['🙂','Good']:a>=30?['😐','Low']:['😢','Very low']};
+const faceW=m=>m<=0?['😄','Great']:m<=10?['🙂','Good']:m<=20?['😐','Watch it']:m<=45?['😟','Worried']:m<=90?['😰','Very worried']:['😡','Upset'];
+const faceI=m=>m>=180?['🤩','Superb']:m>=120?['😄','Great']:m>=60?['🙂','Good']:m>=30?['😐','Low']:['😢','Sad'];
+const faceWaste=(week,today_)=>today_.length?faceW(lostMin(today_)):week.length?faceW(lostMin(week)/7):['😶','No data'];
+const faceInvest=(week,today_)=>today_.length?faceI(invested(today_)):week.length?faceI(invested(week)/7):['😶','No data'];
 function focusItems(){
   const out=[],es=day(today()).entries,h=new Date().getHours(),cur=entriesIn(span(7)),prev=entriesIn(span(7,addDays(today(),-7))),pd=periodOf(h);
   const mk=(ic,head,detail,btn,imp)=>out.push({ic,head,detail,btn,imp});
